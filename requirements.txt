@@ -1,0 +1,7 @@
+# Local execution only. On Databricks, Spark and Delta are provided by the runtime,
+# so install just `requests` and `pyyaml` there (see the Workflows task libraries).
+pyspark==4.0.0
+delta-spark==4.0.0
+requests>=2.31
+pyyaml>=6.0
+pytest>=8.0

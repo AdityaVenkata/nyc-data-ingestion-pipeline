@@ -1,0 +1,43 @@
+# NYC 311 Service Requests ingestion pipeline configuration
+
+source:
+  # Socrata SODA API endpoint for NYC 311 Service Requests (dataset id: erm2-nwe9)
+  api_base: "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+  # Optional Socrata app token raises the rate limit. Set env var SOCRATA_APP_TOKEN to use it.
+  page_size: 50000           # rows per API page (Socrata max is 50000)
+  max_pages: 20              # safety cap per run
+  order_by: "created_date"
+  # Columns pulled from the API (kept lean to reduce payload size)
+  select_columns:
+    - unique_key
+    - created_date
+    - closed_date
+    - agency
+    - agency_name
+    - complaint_type
+    - descriptor
+    - borough
+    - incident_zip
+    - city
+    - status
+    - resolution_description
+    - latitude
+    - longitude
+
+lakehouse:
+  # Root path for the Delta lake. On Databricks use a DBFS / Unity Catalog volume path,
+  # e.g. "/Volumes/main/nyc/lake" or "dbfs:/pipelines/nyc311". Locally this is a folder.
+  root: "./lake"
+  bronze_path: "./lake/bronze/nyc311_raw"
+  silver_path: "./lake/silver/nyc311_requests"
+  gold_path: "./lake/gold"
+  state_path: "./lake/_state/watermark.json"
+
+keys:
+  primary_key: "unique_key"
+  watermark_column: "created_date"
+
+data_quality:
+  freshness_max_age_days: 3650   # max allowed age of the newest record (set high for backfills)
+  fail_on_null_keys: true
+  fail_on_duplicate_keys: true

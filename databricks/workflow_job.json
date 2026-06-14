@@ -1,0 +1,60 @@
+{
+  "name": "nyc311_ingestion_pipeline",
+  "tags": {
+    "project": "nyc311",
+    "owner": "aditya"
+  },
+  "schedule": {
+    "quartz_cron_expression": "0 0 6 * * ?",
+    "timezone_id": "America/New_York",
+    "pause_status": "UNPAUSED"
+  },
+  "max_concurrent_runs": 1,
+  "job_clusters": [
+    {
+      "job_cluster_key": "nyc311_cluster",
+      "new_cluster": {
+        "spark_version": "15.4.x-scala2.12",
+        "node_type_id": "Standard_DS3_v2",
+        "num_workers": 2,
+        "data_security_mode": "SINGLE_USER",
+        "spark_conf": {
+          "spark.databricks.delta.optimizeWrite.enabled": "true",
+          "spark.databricks.delta.autoCompact.enabled": "true"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "bronze_ingest",
+      "job_cluster_key": "nyc311_cluster",
+      "notebook_task": {
+        "notebook_path": "notebooks/01_bronze_ingest",
+        "base_parameters": { "source": "api" }
+      },
+      "libraries": [
+        { "pypi": { "package": "requests" } },
+        { "pypi": { "package": "pyyaml" } }
+      ]
+    },
+    {
+      "task_key": "silver_transform",
+      "depends_on": [ { "task_key": "bronze_ingest" } ],
+      "job_cluster_key": "nyc311_cluster",
+      "notebook_task": { "notebook_path": "notebooks/02_silver_transform" }
+    },
+    {
+      "task_key": "data_quality_gate",
+      "depends_on": [ { "task_key": "silver_transform" } ],
+      "job_cluster_key": "nyc311_cluster",
+      "notebook_task": { "notebook_path": "notebooks/03_data_quality" }
+    },
+    {
+      "task_key": "gold_aggregate",
+      "depends_on": [ { "task_key": "data_quality_gate" } ],
+      "job_cluster_key": "nyc311_cluster",
+      "notebook_task": { "notebook_path": "notebooks/04_gold_aggregate" }
+    }
+  ]
+}

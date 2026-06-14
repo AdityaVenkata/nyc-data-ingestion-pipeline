@@ -1,0 +1,17 @@
+# Local lakehouse output
+lake/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Databricks / IDE
+.databricks/
+.idea/
+.vscode/
